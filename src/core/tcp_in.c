@@ -335,6 +335,9 @@ tcp_input(struct pbuf *p, struct netif *inp)
           break;
 #endif /* SO_REUSE */
         } else if (IP_ADDR_PCB_VERSION_MATCH_EXACT(lpcb, ip_current_dest_addr())) {
+          printf("[lwip-C] IP match: exact=%d isany=%d\n",
+            ip_addr_eq(&lpcb->local_ip, ip_current_dest_addr()),
+            ip_addr_isany(&lpcb->local_ip));
           if (ip_addr_eq(&lpcb->local_ip, ip_current_dest_addr())) {
             /* found an exact match */
             break;
