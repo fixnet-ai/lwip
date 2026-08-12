@@ -105,6 +105,9 @@ extern "C" {
 /** If set, the netif has MLD6 capability.
  * Set by the netif driver in its init function. */
 #define NETIF_FLAG_MLD6         0x40U
+/** If set, the netif accepts packets for any destination IP (transparent proxy mode).
+ * Used by zigtun to intercept all traffic via TUN. */
+#define NETIF_FLAG_PRETEND      0x80U
 
 /**
  * @}

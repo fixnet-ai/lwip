@@ -1505,7 +1505,10 @@ tcp_output_segment(struct tcp_seg *seg, struct tcp_pcb *pcb, struct netif *netif
 #else /* TCP_CALCULATE_EFF_SEND_MSS */
     mss = TCP_MSS;
 #endif /* TCP_CALCULATE_EFF_SEND_MSS */
-    *opts = TCP_BUILD_MSS_OPTION(mss);
+    {
+      u32_t mss_opt = TCP_BUILD_MSS_OPTION(mss);
+      MEMCPY(opts, &mss_opt, sizeof(u32_t));
+    }
     opts += 1;
   }
 #if LWIP_TCP_TIMESTAMPS
@@ -1529,7 +1532,9 @@ tcp_output_segment(struct tcp_seg *seg, struct tcp_pcb *pcb, struct netif *netif
      * we could use the first two NOPs before the timestamp to store SACK_PERM option,
      * but that would complicate the code.
      */
-    *(opts++) = PP_HTONL(0x01010402);
+    u32_t sack_perm = PP_HTONL(0x01010402);
+    MEMCPY(opts, &sack_perm, sizeof(u32_t));
+    opts += 1;
   }
 #endif
 

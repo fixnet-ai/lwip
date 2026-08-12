@@ -1853,3 +1853,27 @@ netif_invoke_ext_callback(struct netif *netif, netif_nsc_reason_t reason, const 
   }
 }
 #endif /* LWIP_NETIF_EXT_STATUS_CALLBACK */
+
+/* zigtun: Set PRETEND flag on a netif for transparent proxy mode.
+   This is a C wrapper since Zig cannot call the netif_set_flags macro. */
+void netif_set_pretend(struct netif *netif)
+{
+  netif_set_flags(netif, NETIF_FLAG_PRETEND);
+  /* Ensure LINK_UP is set so ip4_route() returns this netif */
+  netif_set_link_up(netif);
+}
+
+/* zigtun: C wrappers for setting netif function pointers.
+   Zig cannot safely access struct netif fields because the Zig-side
+   NetifStruct layout may not match C (ip_addr size, LWIP_SINGLE_NETIF
+   removes 'next', etc.). These wrappers let the C compiler compute
+   the correct offsets. */
+void netif_set_output_fn(struct netif *netif, netif_output_fn fn)
+{
+  netif->output = fn;
+}
+
+void netif_set_linkoutput_fn(struct netif *netif, netif_linkoutput_fn fn)
+{
+  netif->linkoutput = fn;
+}

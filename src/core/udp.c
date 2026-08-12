@@ -259,7 +259,9 @@ udp_input(struct pbuf *p, struct netif *inp)
     LWIP_DEBUGF(UDP_DEBUG, (", %"U16_F")\n", pcb->remote_port));
 
     /* compare PCB local addr+port to UDP destination addr+port */
-    if ((pcb->local_port == dest) &&
+    /* PRETEND mode: accept any port match for transparent proxy */
+    if (((pcb->local_port == dest) ||
+         (ip_current_netif() != NULL && (ip_current_netif()->flags & NETIF_FLAG_PRETEND))) &&
         (udp_input_local_match(pcb, inp, broadcast) != 0)) {
       if ((pcb->flags & UDP_FLAGS_CONNECTED) == 0) {
         if (uncon_pcb == NULL) {

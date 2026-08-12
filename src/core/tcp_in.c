@@ -323,8 +323,10 @@ tcp_input(struct pbuf *p, struct netif *inp)
         continue;
       }
 
-      if (lpcb->local_port == tcphdr->dest) {
-        if (IP_IS_ANY_TYPE_VAL(lpcb->local_ip)) {
+      /* PRETEND mode: accept any port + IP match for transparent proxy */
+      int is_pretend = (ip_current_netif() != NULL && (ip_current_netif()->flags & NETIF_FLAG_PRETEND));
+      if (lpcb->local_port == tcphdr->dest || is_pretend) {
+        if (is_pretend || IP_IS_ANY_TYPE_VAL(lpcb->local_ip)) {
           /* found an ANY TYPE (IPv4/IPv6) match */
 #if SO_REUSE
           lpcb_any = lpcb;
@@ -376,9 +378,7 @@ tcp_input(struct pbuf *p, struct netif *inp)
       if (LWIP_HOOK_TCP_INPACKET_PCB((struct tcp_pcb *)lpcb, tcphdr, tcphdr_optlen,
                                      tcphdr_opt1len, tcphdr_opt2, p) == ERR_OK)
 #endif
-      {
-        tcp_listen_input(lpcb);
-      }
+      tcp_listen_input(lpcb);
       pbuf_free(p);
       return;
     }
@@ -675,7 +675,15 @@ tcp_listen_input(struct tcp_pcb_listen *pcb)
     /* Set up the new PCB. */
     ip_addr_copy(npcb->local_ip, *ip_current_dest_addr());
     ip_addr_copy(npcb->remote_ip, *ip_current_src_addr());
-    npcb->local_port = pcb->local_port;
+    /* PRETEND: use the SYN's dest port (e.g. 80) not listen PCB's port (e.g. 49153) */
+    {
+      struct netif *inp = ip_current_netif();
+      if (inp != NULL && (inp->flags & NETIF_FLAG_PRETEND)) {
+        npcb->local_port = tcphdr->dest;
+      } else {
+        npcb->local_port = pcb->local_port;
+      }
+    }
     npcb->remote_port = tcphdr->src;
     npcb->state = SYN_RCVD;
     npcb->rcv_nxt = seqno + 1;

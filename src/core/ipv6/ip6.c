@@ -468,6 +468,11 @@ ip6_forward(struct pbuf *p, struct ip6_hdr *iphdr, struct netif *inp)
 static int
 ip6_input_accept(struct netif *netif)
 {
+  /* PRETEND mode: accept packets for any destination (transparent proxy) */
+  if (netif->flags & NETIF_FLAG_PRETEND) {
+    return 1;
+  }
+
   /* interface is up? */
   if (netif_is_up(netif)) {
     u8_t i;
